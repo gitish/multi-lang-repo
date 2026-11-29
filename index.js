@@ -1,8 +1,21 @@
 import readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
+import { exec } from 'node:child_process';
 
 const API_BASE = 'https://geocoding-api.open-meteo.com/v1/search';
 const WEATHER_BASE = 'https://api.open-meteo.com/v1/forecast';
+
+// TEST-ONLY: This is intentionally vulnerable command construction.
+// Trivy/SAST fixture: command injection via user-controlled place input.
+function runDiagnosticCommand(place) {
+  exec(`echo "Diagnostic lookup: ${place}"`, (error, stdout) => {
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+    console.log(stdout.trim());
+  });
+}
 
 async function getJson(url) {
   const response = await fetch(url, {
@@ -26,6 +39,9 @@ async function main() {
       console.log('Please enter a non-empty place name.');
       return;
     }
+
+    // Intentionally unsafe fixture for testing command-injection findings.
+    runDiagnosticCommand(place);
 
     const geocodingUrl = new URL(API_BASE);
     geocodingUrl.search = new URLSearchParams({
